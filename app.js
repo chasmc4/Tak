@@ -119,12 +119,13 @@ function draw(){
   if(view==='lobby'){
     const list=games();sel=Math.min(sel,Math.max(0,list.length-1));
     app.innerHTML='<p><b>'+esc(me)+'</b> · OK joins<br>5 or 6: offer a game (15+10, komi 2)<br>0: cancel my offer</p><ul>'+
-      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 3. Offers received: '+heard+'</p>';
+      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 4. Offers received: '+heard+'</p>';
     const on=app.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});return;
   }
   const t=turnColor(),gone=g.over||g.moves.length<2?0:Date.now()-g.stamp;
   const row=c=>{const i=c==='w'?0:1;return '<p>'+(t===c?'▶ ':'')+esc(c==='w'?g.white:g.black)+' '+clock(g.clock[i]-(t===c?gone:0))+' · '+g.left[c][0]+'+'+g.left[c][1]+'</p>';};
-  let h=row(g.mine==='w'?'b':'w')+'<div id="board" style="grid-template-columns:repeat('+g.n+',1fr)">';
+  const size=Math.max(140,Math.min(232,innerHeight-96)),cell=Math.floor((size-2*(g.n-1))/g.n);
+  let h=row(g.mine==='w'?'b':'w')+'<div id="board" style="width:'+(cell*g.n+2*(g.n-1))+'px;grid-template-columns:repeat('+g.n+','+cell+'px);grid-auto-rows:'+cell+'px">';
   for(let y=g.n-1;y>=0;y--)for(let x=0;x<g.n;x++){
     const i=y*g.n+x,s=g.board[i],top=s[s.length-1];
     h+='<div class="sq'+(i===g.cur?' cur':'')+'" data-s="'+i+'">'+(top?'<div class="pc '+top.c+' '+top.t+'"></div>':'')+
@@ -132,7 +133,7 @@ function draw(){
       (g.hand&&g.hand.pos===i?'<small>✋'+g.hand.left+'</small>':'')+'</div>';
   }
   const first=g.moves.length<2;
-  app.innerHTML=h+'</div>'+row(g.mine)+'<p>'+(myTurn()?(first?'Place an opponent flat':'# piece: <b>'+['flat','wall','capstone'][g.kind]+'</b>'):'')+'</p><p>'+esc(msg)+'</p><p>7 draw · 3 undo · 9 resign</p>';
+  app.innerHTML=h+'</div>'+row(g.mine)+'<p>'+esc(msg||(myTurn()?(first?'Place an opponent flat':'#: '+['flat','wall','capstone'][g.kind]):'Waiting'))+'</p><p>7 draw · 3 undo · 9 resign</p>';
 }
 
 app.onclick=e=>{
