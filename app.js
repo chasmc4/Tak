@@ -1,7 +1,7 @@
 'use strict';
 const app=document.getElementById('app');
 const COUNT={3:[10,0],4:[15,0],5:[21,1],6:[30,1],7:[40,2],8:[50,2]};
-let ws,view='login',me='',msg='',seeks=new Map(),sel=0,g=null,ping,confirmKey='';
+let ws,view='login',me='',msg='',seeks=new Map(),sel=0,heard=0,g=null,ping,confirmKey='';
 const send=s=>{if(ws&&ws.readyState===1)ws.send(s+'\n');};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 
@@ -26,8 +26,8 @@ function connect(name,pass){
 
 function line(l){
   const p=l.split(' '),w=l.match(/^Welcome (.+)!$/);
-  if(w){me=w[1];view='lobby';msg='';seeks.clear();}
-  else if(l.startsWith('Seek new')){
+  if(w){me=w[1];view='lobby';msg='';seeks.clear();heard=0;}
+  else if(l.startsWith('Seek new')){heard++;
     const s={id:p[2],name:p[3],size:+p[4],time:+p[5],inc:+p[6],color:p[8],komi:p[9]/2,to:p[16]==='0'?'':p[16],bot:p[17]==='1',open:+(p[18]||0)};
     if(!s.open&&(!s.to||s.to===me))seeks.set(s.id,s);}
   else if(l.startsWith('Seek remove'))seeks.delete(p[2]);
@@ -119,7 +119,7 @@ function draw(){
   if(view==='lobby'){
     const list=games();sel=Math.min(sel,Math.max(0,list.length-1));
     app.innerHTML='<p><b>'+esc(me)+'</b> · OK joins<br>5 or 6: offer a game (15+10, komi 2)<br>0: cancel my offer</p><ul>'+
-      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p>';
+      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 3. Offers received: '+heard+'</p>';
     const on=app.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});return;
   }
   const t=turnColor(),gone=g.over||g.moves.length<2?0:Date.now()-g.stamp;
