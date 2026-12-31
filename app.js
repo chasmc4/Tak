@@ -112,14 +112,14 @@ function draw(){
   if(view==='login'){
     if(!document.getElementById('u')){
       app.innerHTML='<p><b>Tak on PlayTak</b></p><p>Leave blank to play as a guest.</p><input id="u" placeholder="Username"><input id="pw" type="password" placeholder="Password"><button id="go">Log in</button><p id="m"></p>';
-      document.getElementById('go').onclick=()=>connect(document.getElementById('u').value.trim(),document.getElementById('pw').value);
+      document.getElementById('go').onclick=()=>fullscreen()||connect(document.getElementById('u').value.trim(),document.getElementById('pw').value);
     }
     document.getElementById('m').textContent=msg;return;
   }
   if(view==='lobby'){
     const list=games();sel=Math.min(sel,Math.max(0,list.length-1));
     app.innerHTML='<p><b>'+esc(me)+'</b> · OK joins<br>5 or 6: offer a game (15+10, komi 2)<br>0: cancel my offer</p><ul>'+
-      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 4. Offers received: '+heard+'</p>';
+      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 6. Offers received: '+heard+'</p>';
     const on=app.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});return;
   }
   const t=turnColor(),gone=g.over||g.moves.length<2?0:Date.now()-g.stamp;
@@ -133,7 +133,7 @@ function draw(){
       (g.hand&&g.hand.pos===i?'<small>✋'+g.hand.left+'</small>':'')+'</div>';
   }
   const first=g.moves.length<2;
-  app.innerHTML=h+'</div>'+row(g.mine)+'<p>'+esc(msg||(myTurn()?(first?'Place an opponent flat':'#: '+['flat','wall','capstone'][g.kind]):'Waiting'))+'</p><p>7 draw · 3 undo · 9 resign</p>';
+  app.innerHTML=h+'</div>'+row(g.mine)+'<p>'+esc(msg||(myTurn()?(first?'Place an opponent flat':'*: '+['flat','wall','capstone'][g.kind]):'Waiting'))+'</p><p>7 draw · 3 undo · 9 resign</p>';
 }
 
 app.onclick=e=>{
@@ -161,7 +161,7 @@ document.addEventListener('keydown',e=>{
     const cmd=c=>send('Game#'+g.id+' '+c);
     if(dir)arrow(...dir);
     else if(k==='Enter'||k==='5')ok();
-    else if(k==='#'||k==='SoftLeft'){const caps=g.left[g.mine][1];g.kind=(g.kind+1)%(caps?3:2);}
+    else if((k==='*'&&!g.hand)||k==='SoftLeft'){const caps=g.left[g.mine][1];g.kind=(g.kind+1)%(caps?3:2);}
     else if(k==='*'&&g.hand&&!g.hand.dir){g.hand.left=g.hand.left>1?g.hand.left-1:g.hand.max;}
     else if(k==='0'){replay();msg='';}
     else if(k==='7'){cmd('OfferDraw');msg='Draw sent';}
@@ -174,3 +174,9 @@ document.addEventListener('keydown',e=>{
 });
 setInterval(()=>{if(view==='game')draw();},1000);
 draw();
+
+function fullscreen(){try{const p=document.documentElement.requestFullscreen();if(p)p.catch(()=>{});}catch(e){}}
+// Keep the browser's own number-key shortcuts from firing outside the login boxes.
+['keydown','keypress','keyup'].forEach(type=>window.addEventListener(type,e=>{
+  if(view!=='login'&&/^[0-9*#]$/.test(e.key))e.preventDefault();
+},true));
