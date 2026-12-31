@@ -28,7 +28,7 @@ function line(l){
   const p=l.split(' '),w=l.match(/^Welcome (.+)!$/);
   if(w){me=w[1];view='lobby';msg='';seeks.clear();}
   else if(l.startsWith('Seek new')){
-    const s={id:p[2],name:p[3],size:+p[4],time:+p[5],inc:+p[6],color:p[8],komi:p[9]/2,to:p[16],open:+(p[18]||0)};
+    const s={id:p[2],name:p[3],size:+p[4],time:+p[5],inc:+p[6],color:p[8],komi:p[9]/2,to:p[16]==='0'?'':p[16],bot:p[17]==='1',open:+(p[18]||0)};
     if(!s.open&&(!s.to||s.to===me))seeks.set(s.id,s);}
   else if(l.startsWith('Seek remove'))seeks.delete(p[2]);
   else if(l.startsWith('Game Start')){
@@ -117,9 +117,9 @@ function draw(){
     document.getElementById('m').textContent=msg;return;
   }
   if(view==='lobby'){
-    const list=[...seeks.values()];sel=Math.min(sel,Math.max(0,list.length-1));
+    const list=games();sel=Math.min(sel,Math.max(0,list.length-1));
     app.innerHTML='<p><b>'+esc(me)+'</b> · OK joins<br>5 or 6: offer a game (15+10, komi 2)<br>0: cancel my offer</p><ul>'+
-      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p>';
+      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p>';
     const on=app.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});return;
   }
   const t=turnColor(),gone=g.over||g.moves.length<2?0:Date.now()-g.stamp;
@@ -142,7 +142,8 @@ app.onclick=e=>{
     if(g.hand&&i!==g.cur){if(Math.abs(dx)+Math.abs(dy)===1)arrow(dx,dy);}else{g.cur=i;ok();}}
   draw();
 };
-function join(){const s=[...seeks.values()][sel];if(s)send('Accept '+s.id);}
+function games(){return [...seeks.values()].sort((a,b)=>b.bot-a.bot||a.name.localeCompare(b.name)||a.size-b.size);}
+function join(){const s=games()[sel];if(s)send('Accept '+s.id);}
 
 document.addEventListener('keydown',e=>{
   let k=e.key;
