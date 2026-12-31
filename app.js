@@ -42,9 +42,9 @@ function line(l){
     else if(c==='Timems'){g.clock=[+p[2],+p[3]];g.stamp=Date.now();}
     else if(c==='Undo'){g.moves.pop();replay();msg='Move undone';}
     else if(c==='OfferDraw')msg='Draw offered. 7 accepts';
-    else if(c==='RequestUndo')msg='Undo requested. 3 accepts';
-    else if(c==='Over'){g.over=p[2];msg='Game over '+p[2]+'. 1 = lobby';}
-    else if(c==='Abandoned.'){g.over='left';msg='Opponent left. 1 = lobby';}
+    else if(c==='RequestUndo')msg='Undo requested. 0 accepts';
+    else if(c==='Over'){g.over=p[2];msg='Game over '+p[2]+'. 0 = lobby';}
+    else if(c==='Abandoned.'){g.over='left';msg='Opponent left. 0 = lobby';}
   }
   else if(l==='NOK')msg='Server refused that';
   else if(l.startsWith('Error')||l.startsWith('Message')||/Authentication/.test(l))msg=l;
@@ -76,7 +76,7 @@ const myTurn=()=>!g.over&&turnColor()===g.mine;
 function commit(m){g.moves.push(m);send('Game#'+g.id+' '+m);replay();msg='';}
 
 function ok(){
-  if(!myTurn()){msg=g.over?'Game over. 1 = lobby':'Not your turn';return;}
+  if(!myTurn()){msg=g.over?'Game over. 0 = lobby':'Not your turn';return;}
   const h=g.hand,s=g.board[g.cur],top=s[s.length-1];
   if(h){
     if(g.cur!==h.pos||!h.dir)return void(msg='Arrow to move the stack');
@@ -119,7 +119,7 @@ function draw(){
   if(view==='lobby'){
     const list=games();sel=Math.min(sel,Math.max(0,list.length-1));
     app.innerHTML='<p><b>'+esc(me)+'</b> · OK joins<br>5 or 6: offer a game (15+10, komi 2)<br>0: cancel my offer</p><ul>'+
-      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 6. Offers received: '+heard+'</p>';
+      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 7. Offers received: '+heard+'</p>';
     const on=app.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});return;
   }
   const t=turnColor(),gone=g.over||g.moves.length<2?0:Date.now()-g.stamp;
@@ -133,7 +133,7 @@ function draw(){
       (g.hand&&g.hand.pos===i?'<small>✋'+g.hand.left+'</small>':'')+'</div>';
   }
   const first=g.moves.length<2;
-  app.innerHTML=h+'</div>'+row(g.mine)+'<p>'+esc(msg||(myTurn()?(first?'Place an opponent flat':'*: '+['flat','wall','capstone'][g.kind]):'Waiting'))+'</p><p>7 draw · 3 undo · 9 resign</p>';
+  app.innerHTML=h+'</div>'+row(g.mine)+'<p>'+esc(msg||(myTurn()?(first?'Place an opponent flat':'*: '+['flat','wall','capstone'][g.kind]):'Waiting'))+'</p><p>7 draw · 0 undo · 9 resign</p>';
 }
 
 app.onclick=e=>{
@@ -163,11 +163,12 @@ document.addEventListener('keydown',e=>{
     else if(k==='Enter'||k==='5')ok();
     else if((k==='*'&&!g.hand)||k==='SoftLeft'){const caps=g.left[g.mine][1];g.kind=(g.kind+1)%(caps?3:2);}
     else if(k==='*'&&g.hand&&!g.hand.dir){g.hand.left=g.hand.left>1?g.hand.left-1:g.hand.max;}
-    else if(k==='0'){replay();msg='';}
+    else if(k==='0'){
+      if(g.over){view='lobby';g=null;msg='';}
+      else if(g.hand){replay();msg='';}
+      else{cmd('RequestUndo');msg='Undo sent';}}
     else if(k==='7'){cmd('OfferDraw');msg='Draw sent';}
-    else if(k==='3'){cmd('RequestUndo');msg='Undo sent';}
     else if(k==='9'&&!g.over){if(confirmKey==='9'){cmd('Resign');}else msg='Press 9 again to resign';}
-    else if(k==='1'&&g.over){view='lobby';g=null;msg='';}
     else return;
   }
   confirmKey=k;e.preventDefault();draw();
