@@ -79,7 +79,7 @@ function ok(){
   if(!myTurn()){msg=g.over?'Game over. 0 = lobby':'Not your turn';return;}
   const h=g.hand,s=g.board[g.cur],top=s[s.length-1];
   if(h){
-    if(g.cur!==h.pos||!h.dir)return void(msg='Arrow to move the stack');
+    if(g.cur!==h.pos||!h.dir)return void(msg='Move with 2 4 6 8 first');
     h.drops[h.drops.length-1]++;h.left--;
     if(!h.left)commit('M '+sqName(h.from)+' '+sqName(h.pos)+' '+h.drops.join(' '));
   }else if(!top){
@@ -90,7 +90,7 @@ function ok(){
   }else if(g.moves.length>=2&&top.c===g.mine){
     const max=Math.min(s.length,g.n);
     g.hand={from:g.cur,pos:g.cur,left:max,max,dir:null,drops:[]};
-    msg='Arrow moves, * takes fewer, 0 cancels';
+    msg='Move with 2 4 6 8';
   }else msg="That stack isn't yours";
 }
 function arrow(dx,dy){
@@ -99,11 +99,11 @@ function arrow(dx,dy){
   const next=y*g.n+x,h=g.hand;
   if(!h){g.cur=next;return;}
   if(h.dir&&(dx!==h.dir[0]||dy!==h.dir[1]))return void(msg='Stacks move in a straight line');
-  if(h.dir&&!h.drops[h.drops.length-1])return void(msg='Press OK to drop at least one here');
+  if(h.dir&&!h.drops[h.drops.length-1])return void(msg='Press 5 to drop one here first');
   const s=g.board[next],top=s[s.length-1];
   const cap=g.board[h.from][g.board[h.from].length-1].t==='C';
   if(top&&(top.t==='C'||(top.t==='S'&&!(cap&&h.left===1))))return void(msg='Blocked');
-  h.dir=[dx,dy];h.pos=g.cur=next;h.drops.push(0);msg='OK drops one';
+  h.dir=[dx,dy];h.pos=g.cur=next;h.drops.push(0);msg='';
 }
 
 /* screens */
@@ -119,21 +119,33 @@ function draw(){
   if(view==='lobby'){
     const list=games();sel=Math.min(sel,Math.max(0,list.length-1));
     app.innerHTML='<p><b>'+esc(me)+'</b> · OK joins<br>5 or 6: offer a game (15+10, komi 2)<br>0: cancel my offer</p><ul>'+
-      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 7. Offers received: '+heard+'</p>';
+      (list.map((s,i)=>'<li data-i="'+i+'" class="'+(i===sel?'on':'')+'">'+(s.bot?'[bot] ':'')+esc(s.name)+' '+s.size+'x'+s.size+' '+s.time/60+'+'+s.inc+' k'+s.komi+(s.color==='W'?' (you black)':s.color==='B'?' (you white)':'')+'</li>').join('')||'<li>No open games. Press 5 to offer one.</li>')+'</ul><p>'+esc(msg)+'</p><p>Version 8. Offers received: '+heard+'</p>';
     const on=app.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});return;
   }
   const t=turnColor(),gone=g.over||g.moves.length<2?0:Date.now()-g.stamp;
   const row=c=>{const i=c==='w'?0:1;return '<p>'+(t===c?'▶ ':'')+esc(c==='w'?g.white:g.black)+' '+clock(g.clock[i]-(t===c?gone:0))+' · '+g.left[c][0]+'+'+g.left[c][1]+'</p>';};
-  const size=Math.max(140,Math.min(232,innerHeight-96)),cell=Math.floor((size-2*(g.n-1))/g.n);
+  const size=Math.max(140,Math.min(232,innerHeight-118)),cell=Math.floor((size-2*(g.n-1))/g.n);
   let h=row(g.mine==='w'?'b':'w')+'<div id="board" style="width:'+(cell*g.n+2*(g.n-1))+'px;grid-template-columns:repeat('+g.n+','+cell+'px);grid-auto-rows:'+cell+'px">';
-  for(let y=g.n-1;y>=0;y--)for(let x=0;x<g.n;x++){
-    const i=y*g.n+x,s=g.board[i],top=s[s.length-1];
-    h+='<div class="sq'+(i===g.cur?' cur':'')+'" data-s="'+i+'">'+(top?'<div class="pc '+top.c+' '+top.t+'"></div>':'')+
-      (s.length>1?'<div class="st">'+s.slice(-6,-1).map(q=>'<i class="'+q.c+'"></i>').join('')+'</div><small>'+s.length+'</small>':'')+
-      (g.hand&&g.hand.pos===i?'<small>✋'+g.hand.left+'</small>':'')+'</div>';
+  // Preview: the board as it looks with the pieces dropped so far.
+  const view_=g.board.map(q=>q.slice()),hd=g.hand;let held=[];
+  if(hd){
+    held=view_[hd.from].splice(-(hd.left+hd.drops.reduce((x,y)=>x+y,0)));
+    const step=hd.dir?hd.dir[1]*g.n+hd.dir[0]:0;
+    hd.drops.forEach((d,k)=>{if(!d)return;const q=view_[hd.from+step*(k+1)],top=q[q.length-1];
+      if(top&&top.t==='S')q[q.length-1]={c:top.c,t:'F'};
+      q.push(...held.splice(0,d));});
   }
+  for(let y=g.n-1;y>=0;y--)for(let x=0;x<g.n;x++){
+    const i=y*g.n+x,q=view_[i],top=q[q.length-1];
+    h+='<div class="sq'+(i===g.cur?' cur':'')+(hd&&hd.from===i?' from':'')+'" data-s="'+i+'">'+(top?'<div class="pc '+top.c+' '+top.t+'"></div>':'')+
+      (q.length>1?'<small>'+q.length+'</small>':'')+'</div>';
+  }
+  const chips=(label,list,next)=>'<p class="row">'+label+' '+(list.map((q,i)=>'<i class="chip '+q.c+(next&&!i?' next':'')+'">'+(q.t==='F'?'':q.t==='S'?'W':'C')+'</i>').join('')||'empty')+'</p>';
   const first=g.moves.length<2;
-  app.innerHTML=h+'</div>'+row(g.mine)+'<p>'+esc(msg||(myTurn()?(first?'Place an opponent flat':'*: '+['flat','wall','capstone'][g.kind]):'Waiting'))+'</p><p>7 draw · 0 undo · 9 resign</p>';
+  const hint=msg||(myTurn()?(first?'Place an opponent flat':'*: '+['flat','wall','capstone'][g.kind]):'Waiting');
+  app.innerHTML=h+'</div>'+row(g.mine)+chips('Square:',view_[g.cur])+
+    (hd?chips('Hand:',held,true)+'<p>'+esc(msg||'5 drops the outlined piece')+'</p><p>0 cancel'+(hd.dir?'':' · * carry fewer')+'</p>'
+       :'<p>'+esc(hint)+'</p><p>7 draw · 0 undo · 9 resign</p>');
 }
 
 app.onclick=e=>{
